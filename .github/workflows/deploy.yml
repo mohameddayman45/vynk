@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://vzullhxjpmyfjvtefyij.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_uM_OszG0PIhxSAHPbrgobg_rb8Vgkka
+          NEXT_PUBLIC_AI_API_URL: https://tawasol-ai.mustafaalkingshehata.workers.dev/
+          NEXT_PUBLIC_AI_MODEL: "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGOekE93z6ia99fn
+      # The e2e suite runs against the exported build, served the way Pages serves it.
+      - name: Serve the export and run the end-to-end suite
+        run: |
+          node scripts/serve-export.mjs 4174 &
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:4174/Social-Media-App/; then break; fi
+            sleep 1
+          done
+          E2E_BASE_URL=http://localhost:4174/Social-Media-App/ npx playwright test --workers=1
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

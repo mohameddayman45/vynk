@@ -1,0 +1,22 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+
+.env
+.env.*
+!.env.example
+tsconfig.tsbuildinfo
+test-results/
+playwright-report/
+
+# Next.js build output
+.next
+out
+
+# nested duplicate copy
+Social-Media-App-main/
+
